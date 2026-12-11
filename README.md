@@ -2,7 +2,7 @@
 
 ![Platform](https://img.shields.io/badge/Platform-Full--Stack%20Web-blue)
 ![Architecture](https://img.shields.io/badge/Architecture-React%20%7C%20Express%20%7C%20PostgreSQL-indigo)
-![Status](https://img.shields.io/badge/Milestone-Day%2001%20Foundation-emerald)
+![Status](https://img.shields.io/badge/Milestone-Day%2002%20Backend%20Complete-emerald)
 ![License](https://img.shields.io/badge/License-MIT-slate)
 
 > A unified, data-driven platform that integrates task execution directly with automated risk scoring and real-time executive project health assessment.
@@ -66,9 +66,10 @@ ProjectPulse centralizes project governance by combining:
 ### Backend
 - **Runtime Environment:** [Node.js](https://nodejs.org/) (v22 LTS)
 - **Web Framework:** [Express.js](https://expressjs.com/) (v4)
-- **Architecture:** RESTful API with modular routes, controllers, and centralized error handling
-- **Security & Authentication:** [JSON Web Tokens (JWT)](https://jwt.io/) & [bcryptjs](https://www.npmjs.com/package/bcryptjs)
-- **Cross-Origin Security:** [CORS](https://www.npmjs.com/package/cors)
+- **Architecture:** Layered RESTful API (`routes` $\rightarrow$ `middleware` $\rightarrow$ `controllers` $\rightarrow$ `services` $\rightarrow$ `Prisma ORM`)
+- **Security & Authentication:** [Helmet](https://helmetjs.github.io/), [CORS](https://www.npmjs.com/package/cors), [JSON Web Tokens (JWT)](https://jwt.io/), [bcryptjs](https://www.npmjs.com/package/bcryptjs)
+- **Validation:** [Zod](https://zod.dev/) request validation middleware
+- **Testing:** [Vitest](https://vitest.dev/) + [Supertest](https://github.com/ladjs/supertest) & Postman Collection
 
 ### Database & ORM
 - **Database Engine:** [PostgreSQL](https://www.postgresql.org/) (v14+)
@@ -119,23 +120,29 @@ Project-Pulse/
 │
 ├── backend/                      # Node.js + Express REST API
 │   ├── prisma/
-│   │   └── schema.prisma         # Relational schema (User, Project, Task, Risk)
+│   │   └── schema.prisma         # Relational schema (User, Project, ProjectMember, Task, Risk)
+│   ├── postman/
+│   │   └── ProjectPulse-Day02.postman_collection.json
 │   ├── src/
-│   │   ├── config/               # Database and environment configs
-│   │   ├── controllers/          # Request handlers
-│   │   ├── middleware/           # JWT verification, RBAC, error handlers
-│   │   ├── routes/               # API endpoint definitions
-│   │   ├── services/             # Algorithmic calculation engines
-│   │   ├── utils/                # Standardized response formatters
-│   │   └── server.js             # Server entry point
+│   │   ├── config/               # Database (db.js) and env validation (env.js)
+│   │   ├── controllers/          # auth, project, task controllers
+│   │   ├── middleware/           # auth, role (RBAC), validate (Zod), errorHandler
+│   │   ├── routes/               # auth, project, task, health route modules
+│   │   ├── services/             # Business logic, ownership checks & transactions
+│   │   ├── validators/           # Zod request schemas
+│   │   ├── utils/                # ApiError, asyncHandler, responseHandler
+│   │   ├── app.js                # Express app configuration
+│   │   └── server.js             # Server bootstrap & graceful shutdown
+│   ├── tests/                    # Vitest + Supertest integration test suites
 │   ├── package.json
 │   └── .env.example
 │
 ├── docs/                         # Engineering & Management Documentation
+│   ├── api/                      # Day 02 API documentation & Postman testing guide
 │   ├── project-management/       # Charter, Roadmap, Scope, Stakeholders, Success Criteria
 │   ├── business-analysis/        # BRD, FRS, NFRS, Stories, Backlog, Acceptance Criteria
 │   ├── ui-ux/                    # Design System, Wireframes, Screen Layouts, Responsive
-│   └── technical-design/         # Architecture, DB Design, ERD, API specs
+│   └── technical-design/         # Architecture, DB Design, ERD, API specs, Backend Guide
 │
 ├── .gitignore                    # Version control ignore rules
 ├── .env.example                  # Environment configuration template
@@ -155,23 +162,41 @@ Project-Pulse/
 ```bash
 git clone https://github.com/SasiniSiriwardhana/Project-Pulse.git
 cd Project-Pulse
-git checkout feature/day-01-foundation
+git checkout feature/day-02-backend
 ```
 
-### 2. Backend Setup
+### 2. Backend & PostgreSQL Setup
 ```bash
 cd backend
 npm install
 cp .env.example .env
-# Update .env with your PostgreSQL credentials
-# Generate Prisma Client:
+# Update backend/.env with your PostgreSQL DATABASE_URL and a strong JWT_SECRET
+# Validate schema and generate Prisma Client:
+npx prisma validate
 npx prisma generate
+# Run initial PostgreSQL migration (once PostgreSQL is running):
+npx prisma migrate dev --name init
 # Start backend in development mode:
 npm run dev
 ```
 Backend will be live at `http://localhost:5000`. Test health status: `curl http://localhost:5000/api/health`.
 
-### 3. Frontend Setup
+### 3. Backend Testing
+```bash
+cd backend
+npm test
+```
+For manual API testing, import [ProjectPulse-Day02.postman_collection.json](backend/postman/ProjectPulse-Day02.postman_collection.json) and follow [docs/api/postman-testing-guide.md](docs/api/postman-testing-guide.md).
+
+### 4. Implemented Day 02 Backend Endpoints
+- **System:** `GET /api/health`
+- **Authentication:** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
+- **Projects & Members:** `POST /api/projects`, `GET /api/projects`, `GET /api/projects/:id`, `PUT /api/projects/:id`, `DELETE /api/projects/:id`, `POST /api/projects/:id/members`, `GET /api/projects/:id/members`, `DELETE /api/projects/:id/members/:userId`
+- **Tasks:** `POST /api/tasks`, `GET /api/tasks`, `GET /api/tasks/:id`, `PUT /api/tasks/:id`, `PATCH /api/tasks/:id/status`, `DELETE /api/tasks/:id`
+
+Full endpoint specifications are available in [docs/api/api-documentation.md](docs/api/api-documentation.md).
+
+### 5. Frontend Setup
 ```bash
 cd ../frontend
 npm install
@@ -208,11 +233,15 @@ VITE_API_URL="http://localhost:5000/api"
 - [x] Backend Express setup with modular routing, centralized error handling, `/api/health` diagnostic endpoint, and initial Prisma schema.
 - [x] Strict Git branching on `feature/day-01-foundation` with 8+ meaningful commits.
 
-### Day 02: Database Migrations, Prisma & Authentication (Upcoming)
-- [ ] Connect PostgreSQL database and run Prisma migrations.
-- [ ] Implement user registration, login, and bcrypt password hashing.
-- [ ] Implement JWT token issuance, verification middleware, and RBAC guards.
-- [ ] Build User and Profile management API endpoints.
+### Day 02: Database Modeling, Auth & Core Backend APIs (Completed)
+- [x] PostgreSQL & Prisma configuration (`db.js`, `env.js`, updated `.env.example`, validated `schema.prisma` & generated Prisma Client).
+- [x] Secure User Registration, Login, `/me`, and stateless Logout with `bcryptjs` and JWT (`POST /api/auth/*`).
+- [x] JWT Verification Middleware & Role-Based Authorization (`ADMIN`, `PROJECT_MANAGER`, `TEAM_MEMBER`).
+- [x] Project Management & Project Member Assignment APIs with ownership checks & Prisma transactions.
+- [x] Task Management APIs with assignee membership validation and role-restricted updates.
+- [x] Zod Request Validation, Helmet security headers, and centralized Prisma/JWT error handling.
+- [x] Automated Vitest + Supertest suite (12 passing tests) & Postman Collection + API documentation.
+*(Note: Execute `npx prisma migrate dev --name init` once a local PostgreSQL instance is running.)*
 
 ### Day 03: Business Logic, Domain Services & REST APIs
 - [ ] Project Management CRUD endpoints and team allocation logic.

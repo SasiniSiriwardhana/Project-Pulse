@@ -1,31 +1,22 @@
-import express from 'express'
-import cors from 'cors'
-import { config } from './config/env.js'
-import apiRoutes from './routes/index.js'
-import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
+import app from './app.js'
+import { config, validateEnv } from './config/env.js'
+import { connectDatabase, disconnectDatabase } from './config/db.js'
 
-const app = express()
+validateEnv()
+connectDatabase()
 
-// Global Middleware
-app.use(cors({
-  origin: config.clientUrl,
-  credentials: true
-}))
-app.use(express.json())
-app.use(express.urlencoded({ extended: true }))
-
-// Mount Centralized API Routes
-app.use('/api', apiRoutes)
-
-// 404 Route Catch-all
-app.use(notFoundHandler)
-
-// Centralized Error Handling Middleware
-app.use(errorHandler)
-
-// Server Listen
 const server = app.listen(config.port, () => {
   console.log(`[ProjectPulse API] Server listening on port ${config.port} in ${config.nodeEnv} mode`)
 })
+
+const shutdown = async () => {
+  await disconnectDatabase()
+  server.close(() => {
+    process.exit(0)
+  })
+}
+
+process.on('SIGINT', shutdown)
+process.on('SIGTERM', shutdown)
 
 export default server

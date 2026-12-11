@@ -2,15 +2,14 @@ export const sendSuccess = (res, data = null, message = 'Success', statusCode = 
   return res.status(statusCode).json({
     success: true,
     message,
-    data,
-    statusCode
+    data
   })
 }
 
-export const sendError = (res, error = 'An error occurred', statusCode = 400) => {
+export const sendError = (res, message = 'An error occurred', statusCode = 400, errors = []) => {
   return res.status(statusCode).json({
     success: false,
-    error,
-    statusCode
+    message,
+    errors
   })
 }
